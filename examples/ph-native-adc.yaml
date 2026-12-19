@@ -1,0 +1,40 @@
+# DFRobot Gravity pH board read by the ESP32's own ADC (no ADS1115).
+# Simpler wiring, noisier readings. For anything you act on, use ph-ads1115.yaml.
+esphome:
+  name: ph-native-adc
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [DFRobot_ESP_PH]
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+logger:
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+DFRobot_ESP_PH:
+  - id: PH1
+    pin: 35                    # ADC1 pin (32-39). ADC2 pins stop working when Wi-Fi is on.
+    acid_voltage: 2032.44      # mV measured in pH 4.00 buffer
+    neutral_voltage: 1500.0    # mV measured in pH 7.00 buffer
+    temperature: 25
+    number_of_samples: 10      # [1-50] moving average
+    update_interval: 10s
+    calibration_mode:
+      name: "pH calibration mode"
+    ph_sensor:
+      name: "pH"
+      accuracy_decimals: 2

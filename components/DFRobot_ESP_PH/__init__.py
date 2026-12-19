@@ -53,9 +53,7 @@ CONFIG_SCHEMA = cv.Schema({
                 state_class=STATE_CLASS_MEASUREMENT,
         ),
 
-      cv.Required(CONF_CALIBRATION_MODE):switch.SWITCH_SCHEMA.extend({
-            cv.GenerateID(): cv.declare_id(DIGITAL_SWITCH)
-        }).extend(cv.COMPONENT_SCHEMA)
+      cv.Required(CONF_CALIBRATION_MODE):switch.switch_schema(DIGITAL_SWITCH).extend(cv.COMPONENT_SCHEMA)
     }).extend(cv.polling_component_schema("5s"))
     #.extend(i2c.i2c_device_schema(CONF_I2C_ADDR))
 

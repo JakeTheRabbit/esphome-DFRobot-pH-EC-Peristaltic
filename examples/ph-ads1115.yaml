@@ -1,0 +1,95 @@
+# DFRobot Gravity pH board on an ADS1115, calibrated from Home Assistant.
+esphome:
+  name: ph-ads1115
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [DFRobot_ads1115_ph, ads1115_adc]
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+i2c:
+  - id: bus_a
+    sda: GPIO21
+    scl: GPIO22
+    scan: true
+    frequency: 100kHz
+
+one_wire:
+  - platform: gpio
+    pin: GPIO4
+
+sensor:
+  - platform: dallas_temp
+    id: water_temp
+    name: "Water temperature"
+    update_interval: 10s
+
+ads1115_adc:
+  - id: External_ADC
+    i2c_id: bus_a
+    address: 0x48                    # 0x48-0x4B, set by the ADDR pin
+
+DFRobot_ads1115_ph:
+  - id: PH1
+    id_ads1115: External_ADC
+    channel: 0                       # ADS1115 input A0-A3
+    temperature_sensor: water_temp
+    temperature_compensation: true
+    update_interval: 5s
+    samples: 5                       # rolling median, one ADC reading per update
+    # Only used until each point is calibrated from Home Assistant:
+    # acid_voltage: 2032.44
+    # neutral_voltage: 1500.0
+    # alkaline_voltage: 967.56
+    # acid_buffer: 4.0               # change for 4.01 / 6.86 / 9.18 style buffers
+    # neutral_buffer: 7.0
+    # alkaline_buffer: 10.0
+    ph_sensor:
+      name: "pH"
+    raw_voltage_sensor:
+      name: "pH probe voltage"
+    slope_sensor:
+      name: "pH probe slope"
+    status_sensor:
+      name: "pH probe status"
+    calibration_mode:                # optional: pauses pH publishing while the probe is in a buffer
+      name: "pH calibration mode"
+
+button:
+  - platform: template
+    name: "Calibrate pH 7"
+    entity_category: config
+    on_press:
+      - DFRobot_ads1115_ph.calibrate_neutral: PH1
+  - platform: template
+    name: "Calibrate pH 4"
+    entity_category: config
+    on_press:
+      - DFRobot_ads1115_ph.calibrate_acid: PH1
+  - platform: template
+    name: "Calibrate pH 10"
+    entity_category: config
+    on_press:
+      - DFRobot_ads1115_ph.calibrate_alkaline: PH1
+  - platform: template
+    name: "Reset pH calibration"
+    entity_category: config
+    on_press:
+      - DFRobot_ads1115_ph.reset_calibration: PH1

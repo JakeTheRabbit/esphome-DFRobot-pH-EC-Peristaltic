@@ -29,7 +29,6 @@ CONF_DOSER_ON = "doser_on"
 CONF_AUTO_MODE = "auto_mode"
 CONF_CALIBRATION = "calibration"
 MULTI_CONF = True
-print(cp)
 
 DEPENDENCIES = ['esp32']
 AUTO_LOAD = ["number", "template", "gpio", "switch"]
@@ -49,8 +48,7 @@ CONFIG_SCHEMA = cv.Schema({
       cv.Required(CONF_PIN):int,
       cv.Required(CONF_CLOCKWISE_ROTATION):cv.boolean,
       cv.Required(CONF_SPEED):cv.float_,
-      cv.Required(CONF_CALIBRATION):number.NUMBER_SCHEMA.extend({
-            cv.GenerateID(): cv.declare_id(TemplateNumber),
+      cv.Required(CONF_CALIBRATION):number.number_schema(TemplateNumber).extend({
             cv.Optional(CONF_MAX_VALUE, default=10000): cv.float_,
             cv.Optional(CONF_MIN_VALUE, default=0): cv.float_,
             cv.Optional(CONF_STEP, default=0.1): cv.positive_float,
@@ -60,8 +58,7 @@ CONFIG_SCHEMA = cv.Schema({
             cv.Optional(CONF_INITIAL_VALUE): cv.float_,
             cv.Optional(CONF_RESTORE_VALUE): cv.boolean,
       }).extend(cv.polling_component_schema("60s")),
-      cv.Required(CONF_DOSE):    number.NUMBER_SCHEMA.extend({
-            cv.GenerateID(): cv.declare_id(TemplateNumber),
+      cv.Required(CONF_DOSE):    number.number_schema(TemplateNumber).extend({
             cv.Optional(CONF_MAX_VALUE, default=10000): cv.float_,
             cv.Optional(CONF_MIN_VALUE, default=0): cv.float_,
             cv.Optional(CONF_STEP, default=0.1): cv.positive_float,
@@ -73,13 +70,9 @@ CONFIG_SCHEMA = cv.Schema({
             cv.Optional(CONF_RESTORE_VALUE): cv.boolean,
         }),
 
-      cv.Required(CONF_DOSER_ON):switch.SWITCH_SCHEMA.extend({
-            cv.GenerateID(): cv.declare_id(DIGITAL_SWITCH)
-        }).extend(cv.COMPONENT_SCHEMA),
+      cv.Required(CONF_DOSER_ON):switch.switch_schema(DIGITAL_SWITCH).extend(cv.COMPONENT_SCHEMA),
 
-       cv.Required(CONF_AUTO_MODE):switch.SWITCH_SCHEMA.extend({
-            cv.GenerateID(): cv.declare_id(DIGITAL_SWITCH)
-        }).extend(cv.COMPONENT_SCHEMA),
+       cv.Required(CONF_AUTO_MODE):switch.switch_schema(DIGITAL_SWITCH).extend(cv.COMPONENT_SCHEMA),
     })
     #.extend(i2c.i2c_device_schema(CONF_I2C_ADDR))
 
@@ -110,14 +103,14 @@ async def to_code(config):
     
     if CONF_DOSE in config:
         conf = config[CONF_DOSE]
-        my_number = await number.new_number(conf, min_value=0, max_value=1000, step=conf[CONF_STEP])
+        my_number = await number.new_number(conf, min_value=conf[CONF_MIN_VALUE], max_value=conf[CONF_MAX_VALUE], step=conf[CONF_STEP])
         cg.add(var.set_dose_number(my_number))
         await add_update(my_number,conf)
         
 
     if CONF_CALIBRATION in config:
         conf = config[CONF_CALIBRATION]
-        my_number = await number.new_number(conf, min_value=0, max_value=1000, step=conf[CONF_STEP])
+        my_number = await number.new_number(conf, min_value=conf[CONF_MIN_VALUE], max_value=conf[CONF_MAX_VALUE], step=conf[CONF_STEP])
         cg.add(var.set_calibration_number(my_number))
         await add_update(my_number,conf)
 

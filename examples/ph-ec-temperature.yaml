@@ -1,0 +1,98 @@
+# Full tank node: pH + EC on one ADS1115, both compensated from a DS18B20 in the tank.
+esphome:
+  name: ph-ec-tank
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [DFRobot_ads1115_ph, DFRobot_ads1115_ec, ads1115_adc]
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+logger:
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+i2c:
+  - id: bus_a
+    sda: GPIO21
+    scl: GPIO22
+    scan: true
+    frequency: 100kHz
+
+one_wire:
+  - platform: gpio
+    pin: GPIO4
+
+sensor:
+  - platform: dallas_temp
+    id: tank_temp
+    name: "Tank temperature"
+    update_interval: 10s
+
+ads1115_adc:
+  - id: External_ADC
+    i2c_id: bus_a
+    address: 0x48
+
+DFRobot_ads1115_ph:
+  - id: PH1
+    id_ads1115: External_ADC
+    channel: 0
+    temperature_sensor: tank_temp
+    temperature_compensation: true
+    update_interval: 5s
+    ph_sensor:
+      name: "Tank pH"
+    raw_voltage_sensor:
+      name: "pH probe voltage"
+    slope_sensor:
+      name: "pH probe slope"
+    status_sensor:
+      name: "pH probe status"
+
+DFRobot_ads1115_ec:
+  - id: EC1
+    id_ads1115: External_ADC
+    channel: 1
+    kvalue_low: 1.0
+    kvalue_high: 1.0
+    temperature_sensor: tank_temp
+    update_interval: 10s
+    calibration_mode:
+      name: "EC calibration mode"
+    ec_sensor:
+      name: "Tank EC"
+      accuracy_decimals: 2
+      filters:
+        - median:
+            window_size: 5
+            send_every: 1
+
+button:
+  - platform: template
+    name: "Calibrate pH 7"
+    entity_category: config
+    on_press:
+      - DFRobot_ads1115_ph.calibrate_neutral: PH1
+  - platform: template
+    name: "Calibrate pH 4"
+    entity_category: config
+    on_press:
+      - DFRobot_ads1115_ph.calibrate_acid: PH1
+  - platform: template
+    name: "Reset pH calibration"
+    entity_category: config
+    on_press:
+      - DFRobot_ads1115_ph.reset_calibration: PH1
