@@ -28,6 +28,7 @@ CONF_CALIBRATION_MODE = "calibration_mode"
 CONF_KVALUE_HIGH = "kvalue_high"
 CONF_KVALUE_LOW = "kvalue_low"
 CONF_TEMPERATURE = "temperature"
+CONF_TEMPERATURE_SENSOR = "temperature_sensor"
 CONF_EC_SENSOR = "ec_sensor"
 CONF_ADS1115_ID = "id_ads1115"
 MULTI_CONF = True
@@ -49,6 +50,7 @@ CONFIG_SCHEMA = cv.Schema({
       cv.Required(CONF_KVALUE_HIGH):cv.float_,
       cv.Required(CONF_KVALUE_LOW):cv.float_,
       cv.Optional(CONF_TEMPERATURE, default=25.0):cv.float_,
+      cv.Optional(CONF_TEMPERATURE_SENSOR):cv.use_id(sensor.Sensor),
       cv.Required(CONF_EC_SENSOR):sensor.sensor_schema(
                 unit_of_measurement=UNIT_EC,
                 accuracy_decimals=2,
@@ -56,9 +58,7 @@ CONFIG_SCHEMA = cv.Schema({
                 state_class=STATE_CLASS_MEASUREMENT,
         ),
 
-      cv.Required(CONF_CALIBRATION_MODE):switch.SWITCH_SCHEMA.extend({
-            cv.GenerateID(): cv.declare_id(DIGITAL_SWITCH)
-        }).extend(cv.COMPONENT_SCHEMA)
+      cv.Required(CONF_CALIBRATION_MODE):switch.switch_schema(DIGITAL_SWITCH).extend(cv.COMPONENT_SCHEMA)
     }).extend(cv.polling_component_schema("5s"))
     #.extend(i2c.i2c_device_schema(CONF_I2C_ADDR))
 
@@ -107,6 +107,10 @@ async def to_code(config):
     if CONF_TEMPERATURE in config:
         temp = config[CONF_TEMPERATURE]
         cg.add(var.set_temperature(temp))
+
+    if CONF_TEMPERATURE_SENSOR in config:
+        temp_sens = await cg.get_variable(config[CONF_TEMPERATURE_SENSOR])
+        cg.add(var.set_temperature_sensor(temp_sens))
 
     if CONF_KVALUE_HIGH in config:
         kv = config[CONF_KVALUE_HIGH]

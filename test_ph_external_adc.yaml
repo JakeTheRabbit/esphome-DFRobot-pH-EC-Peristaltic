@@ -1,21 +1,8 @@
 esphome:
-  name: esp32-for-digital-pump
-  includes:
-   
-  libraries:
-    - ESP32Servo
-    - SPI
-    - Wire 
-    - adafruit/Adafruit BusIO
-    - adafruit/Adafruit ADS1X15
-    
-    
-  
- 
-
+  name: esp32-ph-only
 
 external_components:
-  - source: 
+  - source:
       type: local
       path: components
     components: [DFRobot_ads1115_ph, ads1115_adc]
@@ -25,50 +12,96 @@ esp32:
   framework:
     type: arduino
 
-# Enable logging
 logger:
 
-# Enable Home Assistant API
 api:
-  password: "testing"
 
 ota:
-  password: "testing"
+  - platform: esphome
 
 wifi:
-  ssid: "Livebox-36B0"
-  password: "4CHfRsdx9C9c8VdH2t"
+  ssid: "changeme"
+  password: "changeme"
 
-  # Enable fallback hotspot (captive portal) in case wifi connection fails
   ap:
-    ssid: "Esp32-For-Testing-Mlx9060"
-    password: "Rhg1rO0ix8Oz"
+    ssid: "esp32-ph-fallback"
+    password: "changeme"
 
 captive_portal:
 
-# external ADC 
-ads1115_adc:
-  - id: External_ADC
+i2c:
+  - id: bus_a
     sda: 25
     scl: 26
-    address: 0x68
+    scan: true
+    frequency: 100kHz
 
+one_wire:
+  - platform: gpio
+    pin: 27
+
+sensor:
+  - platform: dallas_temp
+    id: water_temp
+    name: "Water temperature"
+    update_interval: 10s
+
+# external ADC
+ads1115_adc:
+  - id: External_ADC
+    i2c_id: bus_a
+    address: 0x48   # ADS1115 is 0x48-0x4B, set by the ADDR pin
 
 DFRobot_ads1115_ph:
   - id: PH1
     id_ads1115: External_ADC  # Attach the external ADC to the PH Sensor
-    channel: 0  # ADC channel of the ADS1115 [0 - 3]
-    acid_voltage: 2032.44     # Calibration for Acid solution (4.0)
-    neutral_voltage: 1500.0   # Calibration for Neutral solution (7.0)
-    temperature: 25 
-    update_interval: 10s # update interval of the PH measurement 
-    calibration_mode: # Switch to select calibration mode 
-      name: "Calibration mode"
-    ph_sensor: # The PH sensor holding the read value
-      name: "PH sensor 1"
-      accuracy_decimals: 1
-    
+    channel: 0                # ADC channel of the ADS1115 [0 - 3]
+    # Fallback voltages, only used until each point is calibrated from Home Assistant.
+    # Calibration from the buttons below is stored in flash and survives reboots and reflashes.
+    acid_voltage: 2032.44
+    neutral_voltage: 1500.0
+    # alkaline_voltage: 967.56  # set this, or calibrate pH 10, for 3 point mode
+    # acid_buffer: 4.0          # change if your buffers are e.g. 4.01 / 6.86 / 9.18
+    # neutral_buffer: 7.0
+    # alkaline_buffer: 10.0
+    temperature_sensor: water_temp
+    temperature: 25                  # fallback ONLY - used if the probe has no reading or reads out of range
+    calibration_temperature: 25.0    # temperature the YAML voltages were measured at
+    temperature_compensation: true   # Nernstian slope correction about pH 7
+    samples: 5                       # rolling median window, one ADC reading per update
+    update_interval: 5s
+    ph_sensor:
+      name: "pH"
+    raw_voltage_sensor:
+      name: "pH probe voltage"
+    slope_sensor:
+      name: "pH probe slope"
+    status_sensor:
+      name: "pH probe status"
+    calibration_mode:                # optional: pauses pH publishing while the probe is in a buffer
+      name: "pH calibration mode"
 
-#sensors:
+button:
+  - platform: template
+    name: "Calibrate pH 4"
+    entity_category: config
+    on_press:
+      - DFRobot_ads1115_ph.calibrate_acid: PH1
+  - platform: template
+    name: "Calibrate pH 7"
+    entity_category: config
+    on_press:
+      - DFRobot_ads1115_ph.calibrate_neutral: PH1
+  - platform: template
+    name: "Calibrate pH 10"
+    entity_category: config
+    on_press:
+      - DFRobot_ads1115_ph.calibrate_alkaline: PH1
+  - platform: template
+    name: "Reset pH calibration"
+    entity_category: config
+    on_press:
+      - DFRobot_ads1115_ph.reset_calibration: PH1
+
 web_server:
   port: 80

@@ -1,5 +1,5 @@
-#ifndef __DFRobot_ESP_PH__
-#define __DFRobot_ESP_PH__
+#ifndef __DFRobot_ADS1115_EC__
+#define __DFRobot_ADS1115_EC__
 
 
 #include "esphome/core/component.h"
@@ -11,6 +11,9 @@
 
 #define RES2 820.0
 #define ECREF 200.0
+
+// A K value of exactly 1.0 on both ranges is the "never calibrated" default.
+#define EC_KVALUE_UNCALIBRATED 1.0
 
 
 namespace esphome{
@@ -25,23 +28,25 @@ namespace esphome{
             float  _kvalueLow;
             float  _kvalueHigh;
             float  _voltage;
-            float  _temperature;
+            float  _temperature; // fallback, used when no live probe reading is available
             float  _rawEC;
 
-        
+
             sensor::Sensor *_ec_sensor{nullptr} ;
+            sensor::Sensor *_temperature_sensor{nullptr} ;
             dfrobot_ads1115_ec_::DigitalSwitch *_calibration_mode_switch{nullptr} ;
             ads1115_adc_::ADS1115_ADC * _ads1115_adc;
-            float getAnalogRead();
-            public: 
+            public:
             void setup()override ;
             void update() override ;
-            
+
             void dump_config() override;
             float get_setup_priority() const override { return esphome::setup_priority::LATE-100; }
             float readEC(float voltage, float temperature); // voltage to EC value, with temperature compensation
+            float get_temperature(); // live probe reading when valid, configured fallback otherwise
             void set_channel (uint8_t ch){this->_channel = ch ;}
             void set_temperature(float t){this->_temperature = t ;}
+            void set_temperature_sensor(sensor::Sensor *s){this->_temperature_sensor = s ;}
             void set_cal_kvalue_low(float kv){this->_kvalueLow = kv ;}
             void set_cal_kvalue_high(float kv){this->_kvalueHigh = kv ;}
             void set_calibration_mode_switch(dfrobot_ads1115_ec_::DigitalSwitch  *sw){this->_calibration_mode_switch = sw ;}

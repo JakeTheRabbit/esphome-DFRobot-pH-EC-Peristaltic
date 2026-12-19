@@ -1,21 +1,8 @@
 esphome:
-  name: esp32-for-digital-pump
-  includes:
-   
-  libraries:
-    - ESP32Servo
-    - SPI
-    - Wire 
-    - adafruit/Adafruit BusIO
-    - adafruit/Adafruit ADS1X15
-    
-    
-  
- 
-
+  name: esp32-ec-only
 
 external_components:
-  - source: 
+  - source:
       type: local
       path: components
     components: [DFRobot_ads1115_ec, ads1115_adc]
@@ -25,50 +12,49 @@ esp32:
   framework:
     type: arduino
 
-# Enable logging
 logger:
 
-# Enable Home Assistant API
 api:
-  password: "testing"
 
 ota:
-  password: "testing"
+  - platform: esphome
 
 wifi:
-  ssid: "Livebox-36B0"
-  password: "4CHfRsdx9C9c8VdH2t"
+  ssid: "changeme"
+  password: "changeme"
 
-  # Enable fallback hotspot (captive portal) in case wifi connection fails
   ap:
-    ssid: "Esp32-For-Testing-Mlx9060"
-    password: "Rhg1rO0ix8Oz"
+    ssid: "esp32-ec-fallback"
+    password: "changeme"
 
 captive_portal:
 
-# external ADC 
-ads1115_adc:
-  - id: External_ADC
+i2c:
+  - id: bus_a
     sda: 25
     scl: 26
-    address: 0x68
+    scan: true
+    frequency: 100kHz
 
+# external ADC
+ads1115_adc:
+  - id: External_ADC
+    i2c_id: bus_a
+    address: 0x48   # ADS1115 is 0x48-0x4B, set by the ADDR pin
 
 DFRobot_ads1115_ec:
-  - id: PH1
-    id_ads1115: External_ADC  # Attach the external ADC to the PH Sensor
+  - id: EC1
+    id_ads1115: External_ADC  # Attach the external ADC to the EC Sensor
     channel: 0  # ADC channel of the ADS1115 [0 - 3]
-    kvalue_low: 1     # Calibration for Kvalue HIGH
-    kvalue_high: 1  # Calibration for Kvalue LOW
-    temperature: 25 
-    update_interval: 10s # update interval of the EC measurement 
-    calibration_mode: # Switch to select calibration mode 
+    kvalue_low: 1.0   # Calibration against the 1.413 mS/cm buffer
+    kvalue_high: 1.0  # Calibration against the 12.88 mS/cm buffer
+    temperature: 25   # fallback ONLY - used until temperature_sensor reports, or if it reads out of range
+    update_interval: 10s # update interval of the EC measurement
+    calibration_mode: # Switch to select calibration mode
       name: "Calibration mode"
     ec_sensor: # The EC sensor holding the read value
       name: "EC sensor 1"
-      accuracy_decimals: 1
-    
+      accuracy_decimals: 2
 
-#sensors:
 web_server:
   port: 80
